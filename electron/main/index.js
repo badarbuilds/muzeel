@@ -16,6 +16,7 @@ const {
 } = require('electron');
 
 const { Store } = require('./store');
+const { MuzeelUpdater } = require('./updater');
 const { MuseWorker } = require('../worker/muse-worker');
 const { parseCookies } = require('../worker/cookies');
 const { STYLES, MAIN_STYLES, buildPrompt, VOICES } = require('../worker/templates');
@@ -23,6 +24,7 @@ const { STYLES, MAIN_STYLES, buildPrompt, VOICES } = require('../worker/template
 // ---------------------------------------------------------------------------
 let store = null;
 let mainWindow = null;
+let updater = null;
 const workers = new Map(); // accountId -> { worker, baseUrl }
 const canceledJobs = new Set();
 const loginRunningFor = new Set();
@@ -519,6 +521,30 @@ function safeVideoPath(p) {
 }
 
 // ---------------------------------------------------------------------------
+// auto-updates — one lazily-created updater for the whole app. It checks
+// GitHub Releases, downloads the new installer (checksum-verified when the
+// release notes carry one) and launches it silently; onInstallRequested
+// quits the app ~600ms later so the installer can replace the files.
+
+function getUpdater() {
+  if (updater) return updater;
+  const updatesDir = path.join(userDir(), 'updates');
+  fs.mkdirSync(updatesDir, { recursive: true });
+  updater = new MuzeelUpdater({
+    version: app.getVersion(),
+    updatesDir,
+    store,
+    send: (status) => {
+      if (mainWindow && !mainWindow.isDestroyed()) {
+        mainWindow.webContents.send('skillstudio:updatesStatus', status);
+      }
+    },
+  });
+  updater.onInstallRequested = () => setTimeout(() => app.quit(), 600);
+  return updater;
+}
+
+// ---------------------------------------------------------------------------
 // IPC
 
 function registerIpc() {
@@ -533,6 +559,12 @@ function registerIpc() {
   }
 
   handle('skillstudio:getState', () => currentState());
+
+  // -- updates ---------------------------------------------------------------
+  handle('skillstudio:updatesCheck', () => getUpdater().check());
+  handle('skillstudio:updatesDownload', () => getUpdater().download());
+  handle('skillstudio:updatesInstall', () => getUpdater().install());
+
   handle('skillstudio:getSettings', () => store.getSettings());
   handle('skillstudio:saveSettings', (_e, partial) => {
     const next = store.saveSettings(partial || {});
@@ -1024,6 +1056,9 @@ app.whenReady().then(async () => {
 
   registerIpc();
   createWindow();
+  // Quiet update check on startup (the updater itself rate-limits this to
+  // at most once every 4 hours via the store's updatesLastCheck meta).
+  getUpdater().startAutoCheck();
   // Accounts that said "connected" last time: re-validate the session for
   // real before trusting it (applyVaultAndCheck kicks style setup when the
   // account is genuinely connected).

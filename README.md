@@ -33,8 +33,13 @@ playwright-core) and a Muse account to connect.
 npx electron-builder --win dir                       # unpacked build
 node scripts/stamp-exe.mjs                           # stamp icon + version info
 npx electron-builder --win nsis --prepackaged dist/win-unpacked
-# -> dist/Muzeel-Setup-0.7.0.exe
+# -> dist/Muzeel-Setup-0.8.0.exe
 ```
+
+## Updates
+
+From v0.8.0 the app updates itself from this repo's GitHub Releases — see
+**UPDATE-SYSTEM.md** for how it works and how to publish an update.
 
 ## Layout
 

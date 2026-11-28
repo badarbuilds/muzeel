@@ -19,6 +19,7 @@
       <button data-s="jobs"><i class="dot"></i><span class="lbl">Jobs</span><span class="pill" id="jobsBadge" style="margin-left:auto;display:none"></span></button>
       <button data-s="library"><i class="dot"></i><span class="lbl">My Videos</span></button>
       <button data-s="styles"><i class="dot"></i><span class="lbl">Styles</span></button>
+      <button data-s="updates"><i class="dot"></i><span class="lbl">Updates</span><span class="navBadge" id="navUpdateBadge" style="display:none"></span></button>
       <button data-s="settings"><i class="dot"></i><span class="lbl">Settings</span></button>
     </nav>
     <div class="sideFoot">
@@ -128,6 +129,18 @@
         <div class="cardGrid" id="styleGallery"></div>
       </section>
 
+      <section class="screen" id="s-updates">
+        <h1 tabindex="-1">Updates</h1><p class="sub">Keep Muzeel up to date — new versions install themselves, no manual downloads.</p>
+        <div class="card">
+          <div class="kv"><span>Current version</span><b id="updCurrent">—</b></div>
+          <div class="kv"><span>Latest version</span><b id="updLatest">Not checked yet</b></div>
+          <p class="small" id="updMsg" style="margin:10px 0 0">Muzeel checks for updates automatically. You can also check now.</p>
+          <div class="bar" id="updBarWrap" style="display:none"><i id="updBar"></i></div>
+          <div class="row" style="margin-top:14px"><button class="btn" id="updCheckBtn">Check for updates</button><button class="btn primary" id="updActionBtn" style="display:none">Download update</button></div>
+        </div>
+        <div id="updNotesWrap" style="display:none"><h3 style="margin:14px 0 6px">What's new</h3><div class="card" id="updNotes" style="white-space:pre-wrap;word-break:break-word"></div></div>
+      </section>
+
       <section class="screen" id="s-settings">
         <h1 tabindex="-1">Settings</h1><p class="sub">Simple settings only — everything technical stays hidden.</p>
         <div class="grid2" style="align-items:start">
@@ -141,7 +154,7 @@
             <div class="card"><h2>Appearance</h2><div class="row"><div class="grow"><b style="font-size:13px">Theme</b><div class="small">Light is the default.</div></div><div class="seg" id="appearanceSeg"><button data-val="light">Light</button><button data-val="dark">Dark</button></div></div></div>
             <div class="card"><h2>Accounts</h2><div id="settingsAccounts"></div><div class="row" style="margin-top:10px"><button class="btn" id="manageConnBtn">Manage Accounts</button></div></div>
             <div class="card"><h2>Styles</h2><div class="kv"><span>Styles ready</span><b id="settingsStylesReady">—</b></div><p class="small" style="line-height:1.55;margin:8px 0 0">All 15 styles are set up automatically when an account connects. If anything is missing, run setup again.</p><div class="row" style="margin-top:10px"><button class="btn" id="rerunSetupBtn">Re-run setup</button><span class="small" id="rerunSetupMsg"></span></div></div>
-            <div class="card"><h2>About</h2><p class="small" style="line-height:1.6">Muzeel v0.7<br>Developed by Badar Bukhari</p></div>
+            <div class="card"><h2>About</h2><p class="small" style="line-height:1.6">Muzeel v0.8<br>Developed by Badar Bukhari</p></div>
           </div>
         </div>
       </section>

@@ -110,7 +110,7 @@ function createMockBridge() {
   let videos = [
     { id: 'sample-video-1', jobId: '', title: 'How GPS Works in 30 Seconds', styles: ['sketch-explainer'], styleNames: ['Sketch Explainer'], accountLabel: '', format: '9:16', durationLabel: '30 seconds', sizeBytes: 21 * 1024 * 1024, createdAt: now - 26 * 3600000, url: 'assets/previews/sketch-explainer.mp4' }
   ];
-  const jobCbs = [], statusCbs = [], progressCbs = [], loginFinishedCbs = [];
+  const jobCbs = [], statusCbs = [], progressCbs = [], loginFinishedCbs = [], updateCbs = [];
   function emitLoginFinished(acct) { const evt = { connected: !!(acct && acct.connected), accountId: acct ? acct.id : '' }; loginFinishedCbs.forEach((cb) => { try { cb(clone(evt)); } catch (e) {} }); }
   const ACTIVE = ['queued', 'sending', 'working', 'downloading'];
   const isActive = (j) => ACTIVE.includes(j.status);
@@ -318,7 +318,11 @@ function createMockBridge() {
     saveSettings: async (partial) => { settings = Object.assign({}, settings, partial || {}); return clone(settings); },
     onJobUpdate: (cb) => { jobCbs.push(cb); },
     onStatus: (cb) => { statusCbs.push(cb); },
-    onLoginFinished: (cb) => { loginFinishedCbs.push(cb); }
+    onLoginFinished: (cb) => { loginFinishedCbs.push(cb); },
+    updatesCheck: async () => { await wait(400); return { state: 'uptodate', currentVersion: '0.8.0', latestVersion: '0.8.0', releaseDate: '', notes: '', assetName: '', assetSize: 0, progress: 0, downloadedPath: '', error: '' }; },
+    updatesDownload: async () => ({ ok: false, error: 'Updates work in the installed app.' }),
+    updatesInstall: async () => ({ ok: false, error: 'Updates work in the installed app.' }),
+    onUpdatesStatus: (cb) => { updateCbs.push(cb); }
   };
 }
 
@@ -354,6 +358,8 @@ function scheduleRenderJobs() {
 let currentScreen = 'dashboard';
 let currentVideo = null;
 let loginWaiting = false;
+let updateStatus = null;
+let updateBusy = false;
 let setupFocusAccountId = null;
 const createState = { mode: 'title', selected: [], auto: false, voiceId: DEFAULT_VOICE_ID, format: '9:16', durationSec: 120, durationCustom: false, customMinutes: 2 }; // selected = style slugs, in pick order (no cap)
 function durationLabelFor(sec) {
@@ -363,7 +369,7 @@ function durationLabelFor(sec) {
 }
 let playingVoiceId = null;
 const ACTIVE = ['queued', 'sending', 'working', 'downloading'];
-const TITLES = { dashboard: 'Dashboard', connect: 'Connect Muse', create: 'Create Video', jobs: 'Jobs', library: 'My Videos', player: 'Watch Video', styles: 'Styles', settings: 'Settings' };
+const TITLES = { dashboard: 'Dashboard', connect: 'Connect Muse', create: 'Create Video', jobs: 'Jobs', library: 'My Videos', player: 'Watch Video', styles: 'Styles', updates: 'Updates', settings: 'Settings' };
 
 function styleBySlug(slug) { return styles.find((s) => s.slug === slug) || null; }
 function styleStatus(slug) { const s = styleBySlug(slug); return s ? normStatus(s.status) : 'not_setup'; }
@@ -412,6 +418,8 @@ function go(screen) {
   // Entering My Videos or the Dashboard always shows the freshest library —
   // a video that finished while the user was elsewhere is simply there.
   if (screen === 'library' || screen === 'dashboard') refreshVideos();
+  // First visit to Updates checks on its own — no click needed.
+  if (screen === 'updates' && !updateStatus) checkForUpdates();
 }
 function pauseHoverVideos() {
   $$('.scardVideo').forEach((v) => {
@@ -419,6 +427,67 @@ function pauseHoverVideos() {
     const w = v.closest('.scardMedia');
     if (w) w.classList.remove('hov');
   });
+}
+
+/* ---------------- updates ----------------
+   The main process owns the whole update flow (check GitHub Releases,
+   download the new installer, run it); this screen only renders the
+   status it is given — via updatesCheck()'s return value and the
+   onUpdatesStatus push events — and forwards the two button clicks. */
+async function checkForUpdates() {
+  if (typeof api.updatesCheck !== 'function') return;
+  try { const s = await api.updatesCheck(); if (s) updateStatus = s; } catch (e) {}
+  renderUpdates();
+}
+function renderUpdates() {
+  const cur = $('updCurrent'); if (!cur) return;
+  const st = updateStatus || { state: 'idle', currentVersion: '0.8.0' };
+  const lat = $('updLatest'), msg = $('updMsg'), barWrap = $('updBarWrap'), bar = $('updBar');
+  const checkBtn = $('updCheckBtn'), actBtn = $('updActionBtn');
+  const notesWrap = $('updNotesWrap'), notes = $('updNotes'), badge = $('navUpdateBadge');
+  cur.textContent = 'v' + (st.currentVersion || '0.8.0');
+  msg.className = 'small';
+  // The sidebar dot must show even when the user is on another screen.
+  if (badge) badge.style.display = (st.state === 'available' || st.state === 'downloaded') ? '' : 'none';
+  barWrap.style.display = 'none';
+  actBtn.style.display = 'none';
+  actBtn.disabled = !!updateBusy;
+  notesWrap.style.display = 'none';
+  checkBtn.disabled = false;
+  if (st.state === 'idle') {
+    lat.textContent = 'Not checked yet';
+    msg.textContent = 'Muzeel checks for updates automatically. You can also check now.';
+  } else if (st.state === 'checking') {
+    msg.textContent = 'Checking for updates…';
+    checkBtn.disabled = true;
+  } else if (st.state === 'uptodate') {
+    lat.textContent = 'v' + (st.currentVersion || '0.8.0');
+    msg.textContent = 'You have the latest version of Muzeel.';
+  } else if (st.state === 'available') {
+    lat.textContent = 'v' + (st.latestVersion || '') + (st.releaseDate ? ' · ' + fmtWhen(st.releaseDate) : '');
+    msg.textContent = 'A new version of Muzeel is ready.';
+    actBtn.style.display = '';
+    actBtn.textContent = 'Download update' + (st.assetSize ? ' (' + fmtSize(st.assetSize) + ')' : '');
+    if (st.notes) { notesWrap.style.display = ''; notes.textContent = st.notes; }
+  } else if (st.state === 'downloading') {
+    const pct = clampPct(st.progress);
+    barWrap.style.display = '';
+    bar.style.width = pct + '%';
+    msg.textContent = 'Downloading the update… ' + pct + '%';
+    actBtn.style.display = '';
+    actBtn.disabled = true;
+    actBtn.textContent = 'Downloading… ' + pct + '%';
+    checkBtn.disabled = true;
+  } else if (st.state === 'downloaded') {
+    barWrap.style.display = '';
+    bar.style.width = '100%';
+    msg.textContent = 'Download complete. Muzeel will close, install the update, and you can reopen it from your shortcut.';
+    actBtn.style.display = '';
+    actBtn.textContent = 'Install update & restart';
+  } else if (st.state === 'error') {
+    msg.textContent = st.error || 'Something went wrong while checking for updates.';
+    msg.className = 'small msg-err';
+  }
 }
 
 /* ---------------- hover-play preview videos (2x) ----------------
@@ -1014,6 +1083,20 @@ function upsertJob(job) {
 function wireEvents() {
   document.addEventListener('error', (e) => { const t = e.target; if (t && t.classList && (t.classList.contains('jobThumbImg') || t.classList.contains('scardImg') || t.classList.contains('scardBg'))) t.style.display = 'none'; }, true);
   const lmBtn = $('loadMoreVideos'); if (lmBtn) lmBtn.addEventListener('click', () => { videosShown += 60; renderLibrary(); });
+  const updCheckBtn = $('updCheckBtn'); if (updCheckBtn) updCheckBtn.addEventListener('click', () => { checkForUpdates(); });
+  const updActionBtn = $('updActionBtn'); if (updActionBtn) updActionBtn.addEventListener('click', async () => {
+    if (updateBusy || !updateStatus) return;
+    if (updateStatus.state === 'available' && typeof api.updatesDownload === 'function') {
+      updateBusy = true; renderUpdates();
+      try { const r = await api.updatesDownload(); if (r && r.ok === false) toast(r.error || 'The update could not be downloaded.', true); }
+      catch (e) { toast('The update could not be downloaded.', true); }
+      updateBusy = false; renderUpdates();
+    } else if (updateStatus.state === 'downloaded' && typeof api.updatesInstall === 'function') {
+      updateBusy = true; renderUpdates();
+      try { const r = await api.updatesInstall(); if (r && r.ok === false) { toast(r.error || 'The update could not be installed.', true); updateBusy = false; renderUpdates(); } }
+      catch (e) { toast('The update could not be installed.', true); updateBusy = false; renderUpdates(); }
+    }
+  });
   $$('#nav button').forEach((b) => b.addEventListener('click', () => go(b.getAttribute('data-s'))));
 
   /* Delegated clicks for dynamically rendered lists/grids (their DOM is
@@ -1398,6 +1481,13 @@ function subscribe() {
       refreshAccounts();
     });
   }
+  if (typeof api.onUpdatesStatus === 'function') {
+    api.onUpdatesStatus((status) => {
+      if (!status) return;
+      updateStatus = status;
+      renderUpdates();
+    });
+  }
   if (typeof api.onSkillsProgress === 'function') {
     api.onSkillsProgress((evt) => {
       if (!evt || !evt.slug) return;
@@ -1427,6 +1517,7 @@ function subscribe() {
   }
   applyAppearance();
   renderSettings();
+  renderUpdates();
   renderConnection();
   renderAccounts();
   renderVoices();
