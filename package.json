@@ -9,7 +9,9 @@
     "files": [
       "electron/**",
       "renderer/**",
-      "package.json"
+      "!renderer/assets/**",
+      "package.json",
+      "!node_modules/playwright-core/**"
     ],
     "nsis": {
       "allowToChangeInstallationDirectory": true,
@@ -33,12 +35,22 @@
           "target": "nsis"
         }
       ]
-    }
+    },
+    "extraResources": [
+      {
+        "from": "renderer/assets",
+        "to": "assets"
+      },
+      {
+        "from": "node_modules/playwright-core",
+        "to": "pw-core"
+      }
+    ]
   },
   "dependencies": {
     "playwright-core": "^1.49.1"
   },
-  "description": "Muzeel — pick a style, explain your idea, and get a video made with your own Muse account. Fifteen video styles are built in and set themselves up.",
+  "description": "Muzeel \u2014 pick a style, explain your idea, and get a video made with your own Muse account. Fifteen video styles are built in and set themselves up.",
   "devDependencies": {
     "electron": "^34.0.0",
     "electron-builder": "^25.1.8",
@@ -55,5 +67,5 @@
     "start": "electron .",
     "test": "node --test test/unit/*.test.js"
   },
-  "version": "0.8.0"
+  "version": "0.9.0"
 }

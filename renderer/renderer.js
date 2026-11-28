@@ -69,7 +69,15 @@ const MAIN_STYLES = ['sketch-explainer', 'sticky-notes', 'kinetic-typography'];
 const TOTAL_STYLES = STYLE_DEFS.length;
 function normStatus(s) { return s === 'pending' ? 'not_setup' : (s || 'not_setup'); }
 function styleDefName(slug) { const d = STYLE_DEFS.find(([x]) => x === slug); return d ? d[1] : slug; }
-function posterOf(slug) { return 'assets/posters/' + slug + '.jpg'; }
+/* Asset files (posters, preview clips, style images, voice samples) sit NEXT
+   TO the packaged app, not inside its bundle — the main process reports their
+   base URL via getAssetsBase() (a 'file:///.../resources/assets' URL with no
+   trailing slash). In dev / browser-preview the base is '' and the plain
+   relative 'assets/...' paths apply. rel passed to assetUrl has NO 'assets/'
+   prefix, e.g. assetUrl('posters/sketch-explainer.jpg'). */
+let ASSETS_BASE = '';
+function assetUrl(rel) { return ASSETS_BASE ? ASSETS_BASE + '/' + rel : 'assets/' + rel; }
+function posterOf(slug) { return assetUrl('posters/' + slug + '.jpg'); }
 const AUTO_LABEL = 'Auto — Muse chooses';
 
 /* ---------------- voices (CONTRACT-V4 voice library) ---------------- */
@@ -108,7 +116,7 @@ function createMockBridge() {
   const now = Date.now();
   let jobs = [];
   let videos = [
-    { id: 'sample-video-1', jobId: '', title: 'How GPS Works in 30 Seconds', styles: ['sketch-explainer'], styleNames: ['Sketch Explainer'], accountLabel: '', format: '9:16', durationLabel: '30 seconds', sizeBytes: 21 * 1024 * 1024, createdAt: now - 26 * 3600000, url: 'assets/previews/sketch-explainer.mp4' }
+    { id: 'sample-video-1', jobId: '', title: 'How GPS Works in 30 Seconds', styles: ['sketch-explainer'], styleNames: ['Sketch Explainer'], accountLabel: '', format: '9:16', durationLabel: '30 seconds', sizeBytes: 21 * 1024 * 1024, createdAt: now - 26 * 3600000, url: assetUrl('previews/sketch-explainer.mp4') }
   ];
   const jobCbs = [], statusCbs = [], progressCbs = [], loginFinishedCbs = [], updateCbs = [];
   function emitLoginFinished(acct) { const evt = { connected: !!(acct && acct.connected), accountId: acct ? acct.id : '' }; loginFinishedCbs.forEach((cb) => { try { cb(clone(evt)); } catch (e) {} }); }
@@ -134,7 +142,7 @@ function createMockBridge() {
       if (sts.includes('ready')) status = 'ready';
       else if (sts.includes('setting')) status = 'setting';
       else if (sts.includes('failed')) status = 'failed';
-      return { slug, name, status, image: 'assets/styles/' + slug + '.jpg', preview: 'assets/previews/' + slug + '.mp4', poster: 'assets/posters/' + slug + '.jpg' };
+      return { slug, name, status, image: assetUrl('styles/' + slug + '.jpg'), preview: assetUrl('previews/' + slug + '.mp4'), poster: posterOf(slug) };
     });
   }
   function state() {
@@ -191,7 +199,7 @@ function createMockBridge() {
       if (job.progress >= 100) {
         clearInterval(timers[job.id]); delete timers[job.id];
         job.status = 'done'; job.progress = 100; job.stageLabel = 'Completed'; job.finishedAt = Date.now();
-        const v = { id: 'sample-video-' + Math.random().toString(36).slice(2, 8), jobId: job.id, title: job.title, styles: job.styles.slice(), styleNames: job.styleNames.slice(), auto: !!job.auto, accountLabel: job.accountLabel, format: job.format, durationLabel: job.durationLabel, sizeBytes: 16 * 1024 * 1024, createdAt: Date.now(), url: 'assets/previews/' + (job.styles[0] || 'sketch-explainer') + '.mp4' };
+        const v = { id: 'sample-video-' + Math.random().toString(36).slice(2, 8), jobId: job.id, title: job.title, styles: job.styles.slice(), styleNames: job.styleNames.slice(), auto: !!job.auto, accountLabel: job.accountLabel, format: job.format, durationLabel: job.durationLabel, sizeBytes: 16 * 1024 * 1024, createdAt: Date.now(), url: assetUrl('previews/' + (job.styles[0] || 'sketch-explainer') + '.mp4') };
         job.videoId = v.id; videos.unshift(v);
         emitStatus();
       }
@@ -200,6 +208,7 @@ function createMockBridge() {
   }
   return {
     getState: async () => state(),
+    getAssetsBase: async () => '',
     accountsList: async () => publicAccounts(),
     accountsConnectLogin: async () => {
       const acct = addAccount();
@@ -331,7 +340,7 @@ const api = window.skillstudio || createMockBridge();
 let appState = { stats: { videos: 0, inProgress: 0, stylesReady: 0, accountsConnected: 0 } };
 let settings = { appearance: 'light', backgroundBrowser: true, oneAtATime: false, autoDownload: true, videosFolderLabel: 'Videos / Muzeel', baseUrl: '' };
 let accounts = []; // { id, label, connected, reason, stylesReady, stylesTotal }
-let styles = STYLE_DEFS.map(([slug, name]) => ({ slug, name, status: 'not_setup', image: 'assets/styles/' + slug + '.jpg', preview: 'assets/previews/' + slug + '.mp4', poster: posterOf(slug) }));
+let styles = STYLE_DEFS.map(([slug, name]) => ({ slug, name, status: 'not_setup', image: assetUrl('styles/' + slug + '.jpg'), preview: assetUrl('previews/' + slug + '.mp4'), poster: posterOf(slug) }));
 let jobs = [];
 let videos = [];
 let videosShown = 60;
@@ -465,9 +474,12 @@ function renderUpdates() {
     msg.textContent = 'You have the latest version of Muzeel.';
   } else if (st.state === 'available') {
     lat.textContent = 'v' + (st.latestVersion || '') + (st.releaseDate ? ' · ' + fmtWhen(st.releaseDate) : '');
-    msg.textContent = 'A new version of Muzeel is ready.';
+    const isPatch = st.updateKind === 'patch';
+    msg.textContent = isPatch
+      ? 'A quick update for Muzeel is ready — small download, installs in seconds.'
+      : 'A new version of Muzeel is ready.';
     actBtn.style.display = '';
-    actBtn.textContent = 'Download update' + (st.assetSize ? ' (' + fmtSize(st.assetSize) + ')' : '');
+    actBtn.textContent = (isPatch ? 'Download quick update' : 'Download update') + (st.assetSize ? ' (' + fmtSize(st.assetSize) + ')' : '');
     if (st.notes) { notesWrap.style.display = ''; notes.textContent = st.notes; }
   } else if (st.state === 'downloading') {
     const pct = clampPct(st.progress);
@@ -905,7 +917,7 @@ function toggleVoicePlay(id) {
     return;
   }
   playingVoiceId = id;
-  audio.src = 'assets/voices/' + id + '.mp3';
+  audio.src = assetUrl('voices/' + id + '.mp3');
   const p = audio.play();
   if (p && p.catch) p.catch(() => { updateVoiceIcons(); });
   updateVoiceIcons();
@@ -1019,13 +1031,16 @@ function mergeStyles(list) {
   list.forEach((incoming) => {
     if (!incoming || !incoming.slug) return;
     const cur = styleBySlug(incoming.slug);
+    // A relative 'assets/...' path arriving from the bridge is re-based onto
+    // ASSETS_BASE too; with base '' assetUrl returns it unchanged.
+    const rebased = (p) => (typeof p === 'string' && p.startsWith('assets/')) ? assetUrl(p.slice('assets/'.length)) : p;
     const normalized = {
       slug: incoming.slug,
       name: incoming.name || (cur ? cur.name : incoming.slug),
       status: normStatus(incoming.status),
-      image: incoming.image || (cur ? cur.image : 'assets/styles/' + incoming.slug + '.jpg'),
-      preview: incoming.preview || (cur ? cur.preview : 'assets/previews/' + incoming.slug + '.mp4'),
-      poster: incoming.poster || (cur ? cur.poster : posterOf(incoming.slug))
+      image: rebased(incoming.image) || (cur ? cur.image : assetUrl('styles/' + incoming.slug + '.jpg')),
+      preview: rebased(incoming.preview) || (cur ? cur.preview : assetUrl('previews/' + incoming.slug + '.mp4')),
+      poster: rebased(incoming.poster) || (cur ? cur.poster : posterOf(incoming.slug))
     };
     if (cur) Object.assign(cur, normalized); else styles.push(normalized);
   });
@@ -1511,6 +1526,22 @@ function subscribe() {
 (async function init() {
   wireEvents();
   subscribe();
+  // Asset files sit next to the packaged app, not inside it — learn their
+  // base URL BEFORE the first render that shows a poster, preview or voice
+  // sample. '' in dev / browser-preview (mock bridge), where the plain
+  // relative 'assets/...' paths apply and nothing changes.
+  if (typeof api.getAssetsBase === 'function') {
+    try { ASSETS_BASE = (await api.getAssetsBase()) || ''; } catch (e) { ASSETS_BASE = ''; }
+  }
+  if (ASSETS_BASE) {
+    // The initial styles state was built at script-load time, when the base
+    // was not known yet — rebuild its asset fields against the real base.
+    styles.forEach((s) => {
+      s.image = assetUrl('styles/' + s.slug + '.jpg');
+      s.preview = assetUrl('previews/' + s.slug + '.mp4');
+      s.poster = posterOf(s.slug);
+    });
+  }
   try { applyState(await api.getState()); } catch (e) {}
   if (!appState.settingsLoaded) {
     try { const s = await api.getSettings(); if (s) settings = Object.assign({}, settings, s); } catch (e) {}

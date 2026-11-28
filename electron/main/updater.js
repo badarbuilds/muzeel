@@ -8,7 +8,10 @@
 //
 // Source of truth: the latest GitHub Release of badarbuilds/muzeel.
 // A release counts as an update when its tag is newer than the running
-// version AND it carries a Windows installer asset (Muzeel-Setup-*.exe).
+// version AND it carries a Windows installer asset. PATCH installers
+// (Muzeel-Patch-*.exe — tiny, they replace only app.asar) are preferred
+// over the full installer (Muzeel-Setup-*.exe) when a release has both;
+// the chosen kind rides along in the status as updateKind.
 // Downloads are verified against a SHA-256 checksum when the release
 // notes carry one, then launched silently ('/S') so the app updates in
 // place — no manual re-download of the EXE ever again.
@@ -63,12 +66,29 @@ function parseLatestRelease(json, currentVersion) {
   if (compareVersions(latestVersion, currentVersion) <= 0) return null;
 
   const assets = Array.isArray(json.assets) ? json.assets : [];
-  const asset = assets.find((a) => a && /^Muzeel-Setup-.*\.exe$/i.test(a.name || ''))
+  // Prefer the tiny patch installer (replaces only app.asar); fall back
+  // to the full installer, then to any other .exe asset.
+  const patchAsset = assets.find((a) => a && /^Muzeel-Patch-.*\.exe$/i.test(a.name || '')) || null;
+  const fullAsset = assets.find((a) => a && /^Muzeel-Setup-.*\.exe$/i.test(a.name || ''))
     || assets.find((a) => a && /\.exe$/i.test(a.name || ''))
     || null;
+  const asset = patchAsset || fullAsset;
+  const updateKind = patchAsset ? 'patch' : (fullAsset ? 'full' : null);
 
   const body = typeof json.body === 'string' ? json.body : '';
-  const shaMatch = body.match(/SHA-?256[:\s]+([a-f0-9]{64})/i);
+  // Checksums: a patch verifies against its PATCH_SHA256 line when one is
+  // present, else the generic SHA256 line. The generic pattern must NOT
+  // capture the PATCH_SHA256 label (its preceding '_' disqualifies it),
+  // so a full installer never verifies against the patch's hash.
+  let sha256 = null;
+  if (updateKind === 'patch') {
+    const patchSha = body.match(/PATCH_SHA256[:\s]+([a-f0-9]{64})/i);
+    if (patchSha) sha256 = patchSha[1].toLowerCase();
+  }
+  if (!sha256) {
+    const genericSha = body.match(/(?:^|[^A-Z0-9_])SHA256[:\s]+([a-f0-9]{64})/im);
+    if (genericSha) sha256 = genericSha[1].toLowerCase();
+  }
 
   return {
     latestVersion,
@@ -77,7 +97,8 @@ function parseLatestRelease(json, currentVersion) {
     assetName: asset ? asset.name : null,
     assetSize: asset ? (Number(asset.size) || 0) : null,
     downloadUrl: asset ? (asset.browser_download_url || null) : null,
-    sha256: shaMatch ? shaMatch[1].toLowerCase() : null,
+    sha256,
+    updateKind,
   };
 }
 
@@ -179,6 +200,7 @@ class MuzeelUpdater {
       notes: null,
       assetName: null,
       assetSize: null,
+      updateKind: null,
       progress: 0,
       downloadedPath: null,
       error: null,
@@ -211,7 +233,7 @@ class MuzeelUpdater {
         this._set({
           state: 'uptodate',
           latestVersion: null, releaseDate: null, notes: null,
-          assetName: null, assetSize: null, progress: 0,
+          assetName: null, assetSize: null, updateKind: null, progress: 0,
           downloadedPath: null, error: null,
         });
         return this.getStatus();
@@ -221,7 +243,7 @@ class MuzeelUpdater {
         this._set({
           state: 'error',
           latestVersion: rel.latestVersion, releaseDate: rel.releaseDate, notes: rel.notes,
-          assetName: null, assetSize: null, progress: 0, downloadedPath: null,
+          assetName: null, assetSize: null, updateKind: null, progress: 0, downloadedPath: null,
           error: NO_INSTALLER_MSG,
         });
         return this.getStatus();
@@ -230,7 +252,7 @@ class MuzeelUpdater {
       this._set({
         state: 'available',
         latestVersion: rel.latestVersion, releaseDate: rel.releaseDate, notes: rel.notes,
-        assetName: rel.assetName, assetSize: rel.assetSize, progress: 0,
+        assetName: rel.assetName, assetSize: rel.assetSize, updateKind: rel.updateKind, progress: 0,
         downloadedPath: null, error: null,
       });
       return this.getStatus();
@@ -245,7 +267,7 @@ class MuzeelUpdater {
         this._set({
           state: 'uptodate',
           latestVersion: null, releaseDate: null, notes: null,
-          assetName: null, assetSize: null, progress: 0,
+          assetName: null, assetSize: null, updateKind: null, progress: 0,
           downloadedPath: null, error: null,
         });
         return this.getStatus();

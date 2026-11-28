@@ -565,6 +565,14 @@ function registerIpc() {
   handle('skillstudio:updatesDownload', () => getUpdater().download());
   handle('skillstudio:updatesInstall', () => getUpdater().install());
 
+  // Heavy media (posters / previews / voice samples) ships OUTSIDE app.asar
+  // in resources/assets (extraResources) so patch updates stay tiny. The
+  // renderer builds file:// URLs from this base; '' in dev/unpackaged runs
+  // (the renderer then falls back to its bundled relative paths).
+  handle('skillstudio:assetsBase', () => (app.isPackaged
+    ? 'file:///' + path.join(process.resourcesPath, 'assets').split(path.sep).join('/')
+    : ''));
+
   handle('skillstudio:getSettings', () => store.getSettings());
   handle('skillstudio:saveSettings', (_e, partial) => {
     const next = store.saveSettings(partial || {});

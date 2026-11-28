@@ -18,7 +18,17 @@ function loadPlaywright() {
   if (playwright) return playwright;
   try {
     playwright = require('playwright-core');
+    return playwright;
   } catch (cause) {
+    // Packaged builds (v0.9.0+) keep playwright-core OUTSIDE app.asar in
+    // resources/pw-core (extraResources), so tiny patch updates only need
+    // to replace app.asar. Fall back to that copy before giving up.
+    if (process.resourcesPath) {
+      try {
+        playwright = require(path.join(process.resourcesPath, 'pw-core'));
+        return playwright;
+      } catch { /* fall through to the friendly error below */ }
+    }
     const err = makeError(
       'playwright-core is not installed, so the browser cannot be driven.',
       'PLAYWRIGHT_MISSING'
@@ -26,7 +36,6 @@ function loadPlaywright() {
     err.cause = cause;
     throw err;
   }
-  return playwright;
 }
 
 // ---------------------------------------------------------------------------

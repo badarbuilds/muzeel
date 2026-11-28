@@ -38,6 +38,7 @@ contextBridge.exposeInMainWorld('skillstudio', {
   updatesDownload: () => ipcRenderer.invoke('skillstudio:updatesDownload'),
   updatesInstall: () => ipcRenderer.invoke('skillstudio:updatesInstall'),
   onUpdatesStatus: (cb) => subscribe('skillstudio:updatesStatus', cb),
+  getAssetsBase: () => ipcRenderer.invoke('skillstudio:assetsBase'),
   accountsList: () => ipcRenderer.invoke('skillstudio:accountsList'),
   accountsConnectLogin: () => ipcRenderer.invoke('skillstudio:accountsConnectLogin'),
   accountsConnectCookies: (text) => ipcRenderer.invoke('skillstudio:accountsConnectCookies', text),
