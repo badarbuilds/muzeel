@@ -1,0 +1,59 @@
+{
+  "author": "Badar Bukhari",
+  "build": {
+    "appId": "com.badarbukhari.muzeel",
+    "artifactName": "Muzeel-Setup-${version}.${ext}",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "electron/**",
+      "renderer/**",
+      "package.json"
+    ],
+    "nsis": {
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "installerHeaderIcon": "build/icon.ico",
+      "installerIcon": "build/icon.ico",
+      "oneClick": false,
+      "shortcutName": "Muzeel",
+      "uninstallerIcon": "build/icon.ico"
+    },
+    "productName": "Muzeel",
+    "win": {
+      "icon": "build/icon.ico",
+      "signAndEditExecutable": false,
+      "target": [
+        {
+          "arch": [
+            "x64"
+          ],
+          "target": "nsis"
+        }
+      ]
+    }
+  },
+  "dependencies": {
+    "playwright-core": "^1.49.1"
+  },
+  "description": "Muzeel — pick a style, explain your idea, and get a video made with your own Muse account. Fifteen video styles are built in and set themselves up.",
+  "devDependencies": {
+    "electron": "^34.0.0",
+    "electron-builder": "^25.1.8",
+    "resedit": "^3.1.1"
+  },
+  "license": "UNLICENSED",
+  "main": "electron/main/index.js",
+  "name": "muzeel",
+  "private": true,
+  "productName": "Muzeel",
+  "scripts": {
+    "dist": "electron-builder --win nsis",
+    "e2e:fake": "node test/worker.e2e.js",
+    "start": "electron .",
+    "test": "node --test test/unit/*.test.js"
+  },
+  "version": "0.7.0"
+}

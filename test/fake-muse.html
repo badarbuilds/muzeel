@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Fake Muse — ReelStudio test page</title>
+</head>
+<body>
+  <h1>Fake Muse</h1>
+  <button data-testid="hatch-chat-compose" aria-label="New side chat" id="newchat">New chat</button>
+  <div id="messages"></div>
+  <textarea data-testid="composer" placeholder="Type a message"></textarea>
+  <button data-testid="send-button" id="send">Send</button>
+  <script>
+    (function () {
+      // v0.5 fake: ONE tab, MANY chats — like the real Muse.
+      // Each chat lives at /thread/<id> (the real app's route; the older
+      // /chat/<id> shape is still recognised); every chat's state
+      // persists in localStorage keyed by chat id, so navigating away
+      // and back (the worker's monitor cycling between chats) loses
+      // nothing. A reply is scheduled with a timestamp when a prompt is
+      // submitted; it "arrives" (is appended to that chat and beaconed)
+      // the first time the chat is viewed at or after that timestamp —
+      // even if a different chat was on screen when it came due.
+      var STORE_KEY = 'fakeMuseChats.v1';
+      var messagesEl = document.getElementById('messages');
+      var composer = document.querySelector('textarea[data-testid="composer"]');
+
+      function loadChats() {
+        try { return JSON.parse(localStorage.getItem(STORE_KEY) || '{}'); }
+        catch (e) { return {}; }
+      }
+      function saveChats(chats) {
+        try { localStorage.setItem(STORE_KEY, JSON.stringify(chats)); } catch (e) { /* ignore */ }
+      }
+      function beacon(kind, type) {
+        try {
+          fetch('/__event?kind=' + kind + '&type=' + type, { keepalive: true }).catch(function () {});
+        } catch (e) { /* the e2e also has timing fallbacks */ }
+      }
+      function currentChatId() {
+        var m = location.pathname.match(/\/(?:thread|chat)\/([a-z0-9-]+)/i);
+        if (!m || m[1] === 'new') return null;
+        return m[1];
+      }
+      function newChatId() {
+        return 'chat-' + Date.now().toString(36) + '-' + Math.floor(Math.random() * 1e6).toString(36);
+      }
+      function ensureChat(chats, id) {
+        if (!chats[id]) chats[id] = { messages: [], pending: null };
+        return chats[id];
+      }
+      function render() {
+        var id = currentChatId();
+        var chats = loadChats();
+        var chat = id ? chats[id] : null;
+        messagesEl.innerHTML = '';
+        if (!chat) return;
+        chat.messages.forEach(function (msg) {
+          var div = document.createElement('div');
+          div.className = 'msg ' + msg.role;
+          if (msg.href) {
+            var a = document.createElement('a');
+            a.href = msg.href;
+            a.textContent = msg.linkText || 'video.mp4';
+            div.appendChild(a);
+          }
+          if (msg.video) {
+            // Exactly how the real muse.ai presents a finished video:
+            // a data-hatch-video-wrapper div holding a <video> whose src
+            // (and data-hatch-video-src) is the video URL. NO <a> link —
+            // the worker must find and download the element itself.
+            var wrap = document.createElement('div');
+            wrap.setAttribute('data-hatch-video-wrapper', 'true');
+            wrap.setAttribute('aria-label', 'Open animated video final.mp4');
+            var v = document.createElement('video');
+            v.setAttribute('data-hatch-video-src', msg.video);
+            v.setAttribute('src', msg.video);
+            wrap.appendChild(v);
+            div.appendChild(wrap);
+          }
+          div.appendChild(document.createTextNode(msg.text || ''));
+          messagesEl.appendChild(div);
+        });
+      }
+      function deliverIfDue(id) {
+        var chats = loadChats();
+        var chat = chats[id];
+        if (!chat || !chat.pending || Date.now() < chat.pending.replyAt) return;
+        var pending = chat.pending;
+        chat.pending = null;
+        if (pending.type === 'setup') {
+          chat.messages.push({ role: 'assistant', text: 'SKILL_READY ' + pending.slug });
+        } else {
+          chat.messages.push({ role: 'assistant', text: ' VIDEO_READY', video: '/fake.mp4' });
+        }
+        saveChats(chats);
+        beacon('reply', pending.type);
+        if (currentChatId() === id) render();
+      }
+
+      // Landing on '/' or '/thread/new' is just a fresh new chat, like
+      // the real app: it immediately gets its own /thread/<id> URL.
+      if (!currentChatId()) {
+        var chats0 = loadChats();
+        var id0 = newChatId();
+        ensureChat(chats0, id0);
+        saveChats(chats0);
+        history.replaceState({}, '', '/thread/' + id0);
+      }
+      render();
+      deliverIfDue(currentChatId());
+
+      document.getElementById('newchat').addEventListener('click', function () {
+        var chats = loadChats();
+        var id = newChatId();
+        ensureChat(chats, id);
+        saveChats(chats);
+        composer.value = '';
+        history.pushState({}, '', '/thread/' + id);
+        render();
+      });
+
+      document.getElementById('send').addEventListener('click', function () {
+        var text = composer.value;
+        var id = currentChatId();
+        if (!id) return;
+        var chats = loadChats();
+        var chat = ensureChat(chats, id);
+        chat.messages.push({ role: 'user', text: text });
+        composer.value = '';
+        // Skill-setup prompts ask for a SKILL_READY <slug> confirmation —
+        // answer with exactly that line and no video. Job prompts get a
+        // finished-video ELEMENT (like the real site) + VIDEO_READY, and
+        // deliberately no download link.
+        var readyMatch = text.match(/SKILL_READY ([a-z0-9-]+)/i);
+        var type = readyMatch ? 'setup' : 'job';
+        // Replies take a little while (setup slower than jobs) and are
+        // scheduled by timestamp — they are NOT tied to this chat staying
+        // on screen.
+        var delay = readyMatch ? 3000 : 2000;
+        chat.pending = {
+          type: type,
+          slug: readyMatch ? readyMatch[1] : null,
+          replyAt: Date.now() + delay,
+        };
+        saveChats(chats);
+        beacon('submit', type);
+        render();
+      });
+
+      // A reply that comes due while THIS chat is on screen appears on
+      // its own; replies for other chats appear when they are viewed.
+      setInterval(function () {
+        var id = currentChatId();
+        if (id) deliverIfDue(id);
+      }, 400);
+    })();
+  </script>
+</body>
+</html>
