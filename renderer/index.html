@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: file:; media-src 'self' media: blob: file:; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: file: muzeel-asset:; media-src 'self' media: blob: file: muzeel-asset:; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-src 'none'">
 <title>Muzeel</title>
 <link rel="stylesheet" href="style.css">
 <script src="renderer.js" defer></script>
@@ -69,6 +69,7 @@
         <div class="wizPanel" id="createStep1">
           <h2 class="secTitle" style="margin-top:2px">Choose styles</h2>
           <p class="sub" style="margin-bottom:10px">Pick as many styles as you like — Muse blends them intelligently. Or pick <b>Auto</b> and Muse chooses the best style for your topic. Hover a card to watch its preview play.</p>
+          <div class="assetsWarn" id="assetsWarn" style="display:none">Style preview files were not found on this PC. Please install the full Muzeel setup once — after that, the small updates will keep working as normal.</div>
           <div class="cardGrid wizGrid" id="styleGrid"></div>
         </div>
         <div class="wizPanel" id="createStep2" style="display:none">

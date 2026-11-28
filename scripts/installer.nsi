@@ -1,4 +1,4 @@
-; Muzeel 0.9.1 — NSIS installer script.
+; Muzeel 0.9.2 — NSIS installer script.
 ; electron-builder's NSIS step requires Wine on Linux, which this build
 ; machine does not have, so the win-unpacked payload is packaged with this
 ; script compiled by the Linux makensis binary (same proven ClipForge route).
@@ -11,12 +11,12 @@ SetCompressorDictSize 32
 !include "FileFunc.nsh"
 
 Name "Muzeel"
-Caption "Muzeel 0.9.1 Setup"
-OutFile "..\dist\Muzeel-Setup-0.9.1.exe"
+Caption "Muzeel 0.9.2 Setup"
+OutFile "..\dist\Muzeel-Setup-0.9.2.exe"
 InstallDir "$LOCALAPPDATA\Programs\Muzeel"
 InstallDirRegKey HKCU "Software\Muzeel" "InstallDir"
 RequestExecutionLevel user
-BrandingText "Muzeel 0.9.1 — Developed by Badar Bukhari"
+BrandingText "Muzeel 0.9.2 — Developed by Badar Bukhari"
 
 !define MUI_ICON "..\build\icon.ico"
 !define MUI_UNICON "..\build\icon.ico"
@@ -35,8 +35,8 @@ Section "Muzeel" SecMain
   File /r "..\dist\win-unpacked\*.*"
   WriteUninstaller "$INSTDIR\Uninstall Muzeel.exe"
   WriteRegStr HKCU "Software\Muzeel" "InstallDir" "$INSTDIR"
-  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\Muzeel" "DisplayName" "Muzeel 0.9.1"
-  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\Muzeel" "DisplayVersion" "0.9.1"
+  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\Muzeel" "DisplayName" "Muzeel 0.9.2"
+  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\Muzeel" "DisplayVersion" "0.9.2"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\Muzeel" "Publisher" "Badar Bukhari"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\Muzeel" "InstallLocation" "$INSTDIR"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\Muzeel" "DisplayIcon" "$INSTDIR\Muzeel.exe"

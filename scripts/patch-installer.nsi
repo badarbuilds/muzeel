@@ -3,7 +3,7 @@
 ; resources\assets, playwright-core in resources\pw-core) is untouched,
 ; so a patch is ~1-2 MB instead of the ~95 MB full installer.
 ;
-; Valid ONLY for updating an existing Muzeel 0.9.1+ install (the first
+; Valid ONLY for updating an existing Muzeel 0.9.2+ install (the first
 ; version with the split layout). The app's own updater quits Muzeel
 ; before running this silently (/S). Build with the Linux makensis:
 ;   makensis scripts/patch-installer.nsi   ->  dist\Muzeel-Patch-<ver>.exe
@@ -15,12 +15,12 @@ SetCompressorDictSize 32
 !include "MUI2.nsh"
 
 Name "Muzeel Update"
-Caption "Muzeel 0.9.1 Update"
-OutFile "..\dist\Muzeel-Patch-0.9.1.exe"
+Caption "Muzeel 0.9.2 Update"
+OutFile "..\dist\Muzeel-Patch-0.9.2.exe"
 InstallDir "$LOCALAPPDATA\Programs\Muzeel"
 InstallDirRegKey HKCU "Software\Muzeel" "InstallDir"
 RequestExecutionLevel user
-BrandingText "Muzeel 0.9.1 — Developed by Badar Bukhari"
+BrandingText "Muzeel 0.9.2 — Developed by Badar Bukhari"
 
 !define MUI_ICON "..\build\icon.ico"
 !define MUI_ABORTWARNING
@@ -31,6 +31,6 @@ Section "MuzeelUpdate" SecMain
   SetOutPath "$INSTDIR\resources"
   SetOverwrite on
   File "..\dist\win-unpacked\resources\app.asar"
-  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\Muzeel" "DisplayName" "Muzeel 0.9.1"
-  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\Muzeel" "DisplayVersion" "0.9.1"
+  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\Muzeel" "DisplayName" "Muzeel 0.9.2"
+  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\Muzeel" "DisplayVersion" "0.9.2"
 SectionEnd

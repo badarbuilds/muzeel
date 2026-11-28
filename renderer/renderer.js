@@ -147,6 +147,7 @@ function createMockBridge() {
   }
   function state() {
     return {
+      assetsOk: true,
       accounts: publicAccounts(),
       styles: aggStyles(),
       voices: clone(VOICES),
@@ -328,7 +329,7 @@ function createMockBridge() {
     onJobUpdate: (cb) => { jobCbs.push(cb); },
     onStatus: (cb) => { statusCbs.push(cb); },
     onLoginFinished: (cb) => { loginFinishedCbs.push(cb); },
-    updatesCheck: async () => { await wait(400); return { state: 'uptodate', currentVersion: '0.9.1', latestVersion: '0.9.1', releaseDate: '', notes: '', assetName: '', assetSize: 0, progress: 0, downloadedPath: '', error: '' }; },
+    updatesCheck: async () => { await wait(400); return { state: 'uptodate', currentVersion: '0.9.2', latestVersion: '0.9.2', releaseDate: '', notes: '', assetName: '', assetSize: 0, progress: 0, downloadedPath: '', error: '' }; },
     updatesDownload: async () => ({ ok: false, error: 'Updates work in the installed app.' }),
     updatesInstall: async () => ({ ok: false, error: 'Updates work in the installed app.' }),
     onUpdatesStatus: (cb) => { updateCbs.push(cb); }
@@ -450,11 +451,11 @@ async function checkForUpdates() {
 }
 function renderUpdates() {
   const cur = $('updCurrent'); if (!cur) return;
-  const st = updateStatus || { state: 'idle', currentVersion: '0.9.1' };
+  const st = updateStatus || { state: 'idle', currentVersion: '0.9.2' };
   const lat = $('updLatest'), msg = $('updMsg'), barWrap = $('updBarWrap'), bar = $('updBar');
   const checkBtn = $('updCheckBtn'), actBtn = $('updActionBtn');
   const notesWrap = $('updNotesWrap'), notes = $('updNotes'), badge = $('navUpdateBadge');
-  cur.textContent = 'v' + (st.currentVersion || '0.9.1');
+  cur.textContent = 'v' + (st.currentVersion || '0.9.2');
   msg.className = 'small';
   // The sidebar dot must show even when the user is on another screen.
   if (badge) badge.style.display = (st.state === 'available' || st.state === 'downloaded') ? '' : 'none';
@@ -470,7 +471,7 @@ function renderUpdates() {
     msg.textContent = 'Checking for updates…';
     checkBtn.disabled = true;
   } else if (st.state === 'uptodate') {
-    lat.textContent = 'v' + (st.currentVersion || '0.9.1');
+    lat.textContent = 'v' + (st.currentVersion || '0.9.2');
     msg.textContent = 'You have the latest version of Muzeel.';
   } else if (st.state === 'available') {
     lat.textContent = 'v' + (st.latestVersion || '') + (st.releaseDate ? ' · ' + fmtWhen(st.releaseDate) : '');
@@ -568,7 +569,7 @@ function syncChildren(container, items) {
    is exactly the same size everywhere. */
 function scardMediaHtml(s, extra) {
   const poster = s.poster || posterOf(s.slug);
-  return '<span class="scardMedia">' +
+  return '<span class="scardMedia" style="background-image:url(\'' + esc(poster) + '\')">' +
     '<img class="scardBg" src="' + esc(poster) + '" alt="" aria-hidden="true">' +
     '<img class="scardImg" src="' + esc(poster) + '" alt="">' +
     '<video class="scardVideo" preload="none" muted loop playsinline src="' + esc(s.preview) + '"></video>' +
@@ -818,6 +819,7 @@ function autoCardHtml() {
 }
 function renderCreateStyles() {
   const grid = $('styleGrid');
+  const warn = $('assetsWarn'); if (warn) warn.style.display = (typeof appState !== 'undefined' && appState && appState.assetsOk === false) ? '' : 'none';
   const items = [{ key: '__auto', html: autoCardHtml() }];
   styles.forEach((s) => {
     const idx = createState.selected.indexOf(s.slug);
@@ -1085,6 +1087,7 @@ function renderSettings() {
 /* ---------------- data refresh ---------------- */
 function applyState(s) {
   if (!s) return;
+  if (typeof s.assetsOk === 'boolean') appState.assetsOk = s.assetsOk;
   if (Array.isArray(s.accounts)) accounts = s.accounts;
   if (s.stats) appState.stats = s.stats;
   if (Array.isArray(s.voices) && s.voices.length) {
@@ -1166,7 +1169,7 @@ function upsertJob(job) {
 
 /* ---------------- events ---------------- */
 function wireEvents() {
-  document.addEventListener('error', (e) => { const t = e.target; if (t && t.classList && (t.classList.contains('jobThumbImg') || t.classList.contains('scardImg') || t.classList.contains('scardBg'))) t.style.display = 'none'; }, true);
+  document.addEventListener('error', (e) => { const t = e.target; if (t && t.classList && (t.classList.contains('jobThumbImg') || t.classList.contains('scardImg') || t.classList.contains('scardBg'))) { t.style.display = 'none'; if (t.classList.contains('scardImg') || t.classList.contains('scardBg')) { const m = t.closest && t.closest('.scardMedia'); if (m) m.classList.add('noimg'); } } }, true);
   const lmBtn = $('loadMoreVideos'); if (lmBtn) lmBtn.addEventListener('click', () => { videosShown += 60; renderLibrary(); });
   const updCheckBtn = $('updCheckBtn'); if (updCheckBtn) updCheckBtn.addEventListener('click', () => { checkForUpdates(); });
   const updActionBtn = $('updActionBtn'); if (updActionBtn) updActionBtn.addEventListener('click', async () => {

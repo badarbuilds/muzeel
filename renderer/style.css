@@ -119,7 +119,8 @@ button.scard:hover,.scard.hoverable:hover{border-color:var(--accent)}
    object-fit:contain (the entire 9:16 frame visible, nothing cropped),
    and the hover video (also contain) fading in over both. A card is
    visibly rich at rest on every surface. */
-.scardMedia{position:relative;display:block;aspect-ratio:4/5;flex:0 0 auto;background:var(--surface2);overflow:hidden;cursor:pointer}
+.scardMedia{position:relative;display:block;width:100%;height:0;padding-top:125%;flex:0 0 auto;background:var(--surface2);background-size:cover;background-position:center;overflow:hidden;cursor:pointer}
+.scardMedia.noimg{background-image:linear-gradient(135deg,var(--accentSoft),var(--surface2)) !important}
 .scardBg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:blur(14px) brightness(.92);transform:scale(1.1);display:block;z-index:0}
 .scardImg{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block;z-index:1}
 .scardVideo{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block;z-index:2;opacity:0;transition:opacity .18s ease}
@@ -138,6 +139,10 @@ button.scard:hover,.scard.hoverable:hover{border-color:var(--accent)}
 .autoMedia{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:linear-gradient(160deg,var(--accentSoft),var(--surface2));color:var(--text)}
 .autoMark{font-size:24px;font-weight:800;letter-spacing:-.02em}
 .autoSub{font-size:11px;color:var(--muted);font-weight:600}
+/* The media box is a height:0 ratio box, so the Auto tile's in-flow text
+   children are centred absolutely instead of by the flex column above. */
+.autoMedia .autoMark{position:absolute;left:0;right:0;top:34%;text-align:center}
+.autoMedia .autoSub{position:absolute;left:0;right:0;top:56%;text-align:center}
 
 /* Create — 3-step wizard: big visual style cards first, content second,
    review + generate last. One column, page scrolls as one. */
@@ -148,11 +153,13 @@ button.scard:hover,.scard.hoverable:hover{border-color:var(--accent)}
 .wizStep.active .wizNum{background:var(--accent);color:#fff}
 .wizStep.done .wizNum{background:var(--accentSoft);color:var(--accent)}
 .wizGrid{grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:14px}
-.wizGrid .scardMedia{aspect-ratio:16/10}
+.wizGrid .scardMedia{padding-top:62.5%}
 .wizGrid .scardImg{object-fit:cover}
 .wizGrid .scardBg{display:none}
 .wizGrid .scard.sel::after{content:'✓';position:absolute;top:8px;right:8px;width:26px;height:26px;border-radius:50%;background:var(--accent);color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;z-index:5;box-shadow:0 2px 8px rgba(0,0,0,.3)}
 .wizGrid .scardName{font-size:14px;height:auto;white-space:normal}
+.assetsWarn{border:1px solid #e5c07b;background:#fdf6e0;color:#7a5b12;border-radius:10px;padding:10px 12px;font-size:13px;font-weight:600;margin-bottom:12px}
+.app.dark .assetsWarn{border-color:#8a6d2f;background:#3A2E10;color:#FCD34D}
 .wizNav{display:flex;align-items:center;gap:10px;margin-top:16px}
 .reviewThumbs img{width:46px;height:32px;object-fit:cover;border-radius:6px;margin-right:6px;vertical-align:middle}
 .genRow{display:flex;align-items:center;gap:12px;margin-top:16px}

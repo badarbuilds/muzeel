@@ -12,7 +12,7 @@ const crypto = require('crypto');
 const path = require('path');
 const { pathToFileURL } = require('url');
 const {
-  app, BrowserWindow, ipcMain, dialog, shell, protocol, net, safeStorage,
+  app, BrowserWindow, ipcMain, dialog, shell, protocol, net, safeStorage, session,
 } = require('electron');
 
 const { Store } = require('./store');
@@ -20,6 +20,11 @@ const { MuzeelUpdater } = require('./updater');
 const { MuseWorker } = require('../worker/muse-worker');
 const { parseCookies } = require('../worker/cookies');
 const { STYLES, MAIN_STYLES, buildPrompt, VOICES } = require('../worker/templates');
+
+// Custom scheme for app media (posters / previews / voice samples). Must be
+// registered before app ready — file:// URLs for these files proved
+// unreliable in the packaged Windows app, so media moves to this protocol.
+protocol.registerSchemesAsPrivileged([{ scheme: 'muzeel-asset', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } }]);
 
 // ---------------------------------------------------------------------------
 let store = null;
@@ -34,6 +39,10 @@ const activeJobs = new Map(); // jobId -> accountId
 const MAX_PARALLEL_JOBS = 3;
 
 const ACTIVE_STATUSES = ['queued', 'sending', 'working', 'downloading'];
+
+// Where the heavy media lives: resources/assets when packaged (kept outside
+// app.asar so patch updates stay tiny), the renderer's bundled assets in dev.
+const ASSETS_ROOT = app.isPackaged ? path.join(process.resourcesPath, 'assets') : path.join(__dirname, '..', '..', 'renderer', 'assets');
 
 function userDir() {
   return app.getPath('userData');
@@ -145,6 +154,10 @@ function currentState() {
   const styles = stylesPayload();
   return {
     connected: accounts.some((a) => a.connected),
+    // Lets the renderer warn honestly if the media files are genuinely
+    // missing from this install (rather than silently showing empty cards).
+    assetsOk: fs.existsSync(path.join(ASSETS_ROOT, 'posters', 'sketch-explainer.jpg'))
+      && fs.existsSync(path.join(ASSETS_ROOT, 'previews', 'sketch-explainer.mp4')),
     accounts,
     skills: styles,
     styles,
@@ -567,10 +580,12 @@ function registerIpc() {
 
   // Heavy media (posters / previews / voice samples) ships OUTSIDE app.asar
   // in resources/assets (extraResources) so patch updates stay tiny. The
-  // renderer builds file:// URLs from this base; '' in dev/unpackaged runs
-  // (the renderer then falls back to its bundled relative paths).
+  // renderer builds media URLs from this base, served over the muzeel-asset
+  // protocol — file:// URLs proved unreliable in the packaged Windows app.
+  // '' in dev/unpackaged runs (the renderer then falls back to its bundled
+  // relative paths).
   handle('skillstudio:assetsBase', () => (app.isPackaged
-    ? 'file:///' + path.join(process.resourcesPath, 'assets').split(path.sep).join('/')
+    ? 'muzeel-asset://a'
     : ''));
 
   handle('skillstudio:getSettings', () => store.getSettings());
@@ -1037,6 +1052,17 @@ app.whenReady().then(async () => {
   videosDir();
   migrateLegacyAccount();
 
+  // A new app version can ship new renderer/media files; drop the HTTP cache
+  // once per version so a patched install never serves stale assets.
+  try {
+    const v = app.getVersion();
+    if (store.getMeta('lastRunVersion') !== v) {
+      const ses = session.defaultSession;
+      if (ses) { await ses.clearCache(); }
+      store.setMeta('lastRunVersion', v);
+    }
+  } catch (e) { /* cache hygiene only */ }
+
   // Jobs that were mid-flight when the app last closed cannot be resumed —
   // say so honestly instead of leaving them spinning forever.
   const jobs = store.getJobs();
@@ -1051,6 +1077,20 @@ app.whenReady().then(async () => {
     }
   }
   if (changed) store.saveJobs(jobs);
+
+  // muzeel-asset://a/<relpath> — serves posters / previews / voice samples
+  // from ASSETS_ROOT. net.fetch on the file URL handles Range requests, so
+  // preview <video> seeking keeps working.
+  protocol.handle('muzeel-asset', (request) => {
+    try {
+      const url = new URL(request.url);
+      const rel = decodeURIComponent(url.pathname).replace(/^\/+/, '');
+      const filePath = path.join(ASSETS_ROOT, rel);
+      if (!filePath.startsWith(ASSETS_ROOT)) return new Response('Forbidden', { status: 403 });
+      if (!fs.existsSync(filePath)) return new Response('Not found', { status: 404 });
+      return net.fetch(pathToFileURL(filePath).toString());
+    } catch (e) { return new Response('Not found', { status: 404 }); }
+  });
 
   // media://<video-id> — serves finished videos to the in-app player only.
   protocol.handle('media', (request) => {
