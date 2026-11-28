@@ -29,14 +29,14 @@ const viList = Resource.VersionInfo.fromEntries(res.entries);
 const vi = viList.length ? viList[0] : Resource.VersionInfo.createEmpty();
 const langs = vi.getAllLanguagesForStringValues();
 const lang = langs.length ? langs[0] : { lang: 1033, codepage: 1200 };
-vi.setFileVersion(0, 9, 0, 0);
-vi.setProductVersion(0, 9, 0, 0);
+vi.setFileVersion(0, 9, 1, 0);
+vi.setProductVersion(0, 9, 1, 0);
 vi.setStringValues(lang, {
   ProductName: 'Muzeel',
   FileDescription: 'Muzeel — Videos by Muse skills',
   CompanyName: 'Badar Bukhari',
-  FileVersion: '0.9.0.0',
-  ProductVersion: '0.9.0.0',
+  FileVersion: '0.9.1.0',
+  ProductVersion: '0.9.1.0',
   OriginalFilename: 'Muzeel.exe',
   InternalName: 'Muzeel',
 });

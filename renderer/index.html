@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' media: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: file:; media-src 'self' media: blob: file:; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-src 'none'">
 <title>Muzeel</title>
 <link rel="stylesheet" href="style.css">
 <script src="renderer.js" defer></script>
@@ -60,9 +60,19 @@
       </section>
 
       <section class="screen" id="s-create">
-        <h1 tabindex="-1">Create Video</h1><p class="sub">Write your topic and explain your idea — or paste your own ready script — then pick styles on the right.</p>
-        <div class="createLayout">
-          <div class="card createLeft" id="createFormPanel">
+        <h1 tabindex="-1">Create Video</h1><p class="sub">Three quick steps — pick a style, add your content, generate.</p>
+        <div class="wizSteps" id="wizSteps">
+          <button class="wizStep active" data-step="1"><span class="wizNum">1</span><span class="wizLbl">Choose style</span></button>
+          <button class="wizStep" data-step="2"><span class="wizNum">2</span><span class="wizLbl">Your content</span></button>
+          <button class="wizStep" data-step="3"><span class="wizNum">3</span><span class="wizLbl">Review &amp; generate</span></button>
+        </div>
+        <div class="wizPanel" id="createStep1">
+          <h2 class="secTitle" style="margin-top:2px">Choose styles</h2>
+          <p class="sub" style="margin-bottom:10px">Pick as many styles as you like — Muse blends them intelligently. Or pick <b>Auto</b> and Muse chooses the best style for your topic. Hover a card to watch its preview play.</p>
+          <div class="cardGrid wizGrid" id="styleGrid"></div>
+        </div>
+        <div class="wizPanel" id="createStep2" style="display:none">
+          <div class="card">
             <div class="tabs"><button class="tab active" data-tab="title">Topic</button><button class="tab" data-tab="script">Script</button></div>
             <div id="tab-title">
               <label for="titleInput" style="margin-top:0">Topic</label>
@@ -89,17 +99,23 @@
             <div id="customDurRow" style="display:none;margin-top:8px">
               <div class="row" style="gap:8px"><input type="number" id="customDurInput" min="1" max="30" step="1" value="2"><span class="small">minutes (1–30)</span></div>
             </div>
-            <div class="genRow">
-              <p class="small grow" id="sumLine" style="margin:0">No style selected yet.</p>
-              <button class="btn black" id="genBtn" style="padding:12px 22px">Generate Video</button>
-            </div>
-            <p class="small" id="genHint" style="margin:8px 0 0">You can keep using your PC while it works.</p>
           </div>
-          <div class="createRight" id="createStylesPanel">
-            <h2 class="secTitle" style="margin-top:2px">Choose styles</h2>
-            <p class="sub" style="margin-bottom:10px">Pick as many styles as you like — Muse blends them intelligently. Or pick <b>Auto</b> and Muse chooses the best style for your topic. Hover a card to watch its preview play.</p>
-            <div class="cardGrid" id="styleGrid"></div>
+        </div>
+        <div class="wizPanel" id="createStep3" style="display:none">
+          <div class="card">
+            <h2>Review</h2>
+            <div id="reviewBox"></div>
           </div>
+          <div class="genRow">
+            <p class="small grow" id="sumLine" style="margin:0">No style selected yet.</p>
+            <button class="btn black" id="genBtn" style="padding:12px 22px">Generate Video</button>
+          </div>
+          <p class="small" id="genHint" style="margin:8px 0 0">You can keep using your PC while it works.</p>
+        </div>
+        <div class="wizNav">
+          <button class="btn" id="wizBack" style="visibility:hidden">Back</button>
+          <span class="grow"></span>
+          <button class="btn black" id="wizNext">Next</button>
         </div>
       </section>
 

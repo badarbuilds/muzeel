@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: file:; media-src 'self' media: blob: file:; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-src 'none'">
+<title>Muzeel</title>
+<link rel="stylesheet" href="style.css">
+<script src="renderer.js" defer></script>
+</head>
+<body>
+<div class="app" id="app">
+  <aside class="side">
+    <div class="logo"><div class="mark">R</div><div class="lt"><b>Muzeel</b><span>Videos in any style</span></div></div>
+    <nav class="nav" id="nav">
+      <button data-s="dashboard" class="active"><i class="dot"></i><span class="lbl">Dashboard</span></button>
+      <button data-s="connect"><i class="dot"></i><span class="lbl">Connect Muse</span></button>
+      <button data-s="create"><i class="dot"></i><span class="lbl">Create Video</span></button>
+      <button data-s="jobs"><i class="dot"></i><span class="lbl">Jobs</span><span class="pill" id="jobsBadge" style="margin-left:auto;display:none"></span></button>
+      <button data-s="library"><i class="dot"></i><span class="lbl">My Videos</span></button>
+      <button data-s="styles"><i class="dot"></i><span class="lbl">Styles</span></button>
+      <button data-s="updates"><i class="dot"></i><span class="lbl">Updates</span><span class="navBadge" id="navUpdateBadge" style="display:none"></span></button>
+      <button data-s="settings"><i class="dot"></i><span class="lbl">Settings</span></button>
+    </nav>
+    <div class="sideFoot">
+      <div class="acct"><div class="row"><b class="grow">Muse accounts</b><span class="pill" id="acctPill"><i class="gdot off"></i>Checking…</span></div><div class="small" id="acctInfo" style="margin-top:5px">Sessions saved on this PC</div></div>
+      <div class="foot">Developed by Badar Bukhari</div>
+    </div>
+  </aside>
+  <div class="main">
+    <div class="top"><span class="topTitle" id="topTitle">Dashboard</span><div class="topRight"><span class="pill" id="topPill"><i class="gdot off"></i>Checking…</span><button class="btn black" id="newVideoBtn">+ New Video</button></div></div>
+    <div class="body">
+
+      <section class="screen active" id="s-dashboard">
+        <h1 tabindex="-1">Welcome to Muzeel</h1><p class="sub">Pick any styles — or let Auto choose — give a topic or a script, and Muse makes the video in the background.</p>
+        <div class="grid4" id="statGrid"></div>
+        <h2 class="secTitle">Accounts</h2>
+        <div class="acctStrip" id="acctStrip"></div>
+        <h2 class="secTitle">Quick create</h2>
+        <div class="cardGrid" id="quickStyles"></div>
+        <h2 class="secTitle">Active jobs</h2>
+        <div class="list" id="dashActiveJobs" style="margin-bottom:4px"></div>
+        <h2 class="secTitle">Latest videos</h2>
+        <div class="vgrid" id="dashLatestGrid"></div>
+        <div class="empty" id="dashLatestEmpty" style="display:none">No videos yet — create your first one.</div>
+      </section>
+
+      <section class="screen" id="s-connect">
+        <h1 tabindex="-1">Connect Muse</h1><p class="sub">Muzeel's styles are built into the app. When an account connects, all 15 styles are set up inside it automatically — one after another, each in its own new chat, all in a single tab — you never upload anything yourself.</p>
+        <div class="card" style="margin-bottom:14px"><h2>Your accounts</h2><div id="accountList"></div><div class="empty" id="accountEmpty" style="display:none">No accounts yet — add your first Muse account below.</div></div>
+        <div class="card" id="setupPanel" style="display:none;margin-bottom:14px"><h2>Setting up styles</h2><div id="setupPanelBody"></div></div>
+        <div class="grid2" style="align-items:start">
+          <div class="card"><span class="pill">Recommended</span><h2 style="margin-top:10px">Connect with Login</h2><p class="mut" style="line-height:1.55">A secure window opens, you log in to Muse yourself, and the session is saved on this PC only. No password is ever shown in the app. Each login adds a new account.</p>
+            <div class="row" style="margin-top:14px"><button class="btn black" id="loginBtn">Add account with Login</button></div>
+            <p class="small" id="loginMsg" style="margin-top:10px"></p>
+          </div>
+          <div class="card"><span class="pill gray">Advanced</span><h2 style="margin-top:10px">Paste Cookies</h2><p class="mut" style="line-height:1.55">Paste the cookies of a Muse account instead of logging in. Cookies are stored encrypted on this PC — never uploaded anywhere. Once added, they are never shown again. Each paste adds a new account.</p><textarea id="cookieText" placeholder="Paste cookies here..." style="min-height:74px"></textarea><div class="row" style="margin-top:10px"><button class="btn teal" id="cookieBtn">Add account with Cookies</button></div><p class="small" id="cookieMsg" style="margin-top:8px">Cookies expire — login stays valid longer.</p></div>
+        </div>
+        <div class="card" style="margin-top:14px"><h2>Use more than one account</h2><p class="small" style="line-height:1.6;margin:0">Add more than one Muse account — new videos automatically spread across your accounts, so one account's limit never stops you. Videos are made in parallel, each in its own fresh chat.</p></div>
+      </section>
+
+      <section class="screen" id="s-create">
+        <h1 tabindex="-1">Create Video</h1><p class="sub">Three quick steps — pick a style, add your content, generate.</p>
+        <div class="wizSteps" id="wizSteps">
+          <button class="wizStep active" data-step="1"><span class="wizNum">1</span><span class="wizLbl">Choose style</span></button>
+          <button class="wizStep" data-step="2"><span class="wizNum">2</span><span class="wizLbl">Your content</span></button>
+          <button class="wizStep" data-step="3"><span class="wizNum">3</span><span class="wizLbl">Review &amp; generate</span></button>
+        </div>
+        <div class="wizPanel" id="createStep1">
+          <h2 class="secTitle" style="margin-top:2px">Choose styles</h2>
+          <p class="sub" style="margin-bottom:10px">Pick as many styles as you like — Muse blends them intelligently. Or pick <b>Auto</b> and Muse chooses the best style for your topic. Hover a card to watch its preview play.</p>
+          <div class="cardGrid wizGrid" id="styleGrid"></div>
+        </div>
+        <div class="wizPanel" id="createStep2" style="display:none">
+          <div class="card">
+            <div class="tabs"><button class="tab active" data-tab="title">Topic</button><button class="tab" data-tab="script">Script</button></div>
+            <div id="tab-title">
+              <label for="titleInput" style="margin-top:0">Topic</label>
+              <input type="text" id="titleInput" placeholder="Enter the title">
+              <label for="ideaInput">Explain your idea</label>
+              <textarea id="ideaInput" placeholder="Describe what the video should show…"></textarea>
+              <p class="small" style="margin-top:6px">Muse will write the script from your topic and idea, then generate the full video.</p>
+            </div>
+            <div id="tab-script" style="display:none">
+              <label for="scriptInput" style="margin-top:0">Your script</label>
+              <textarea id="scriptInput" placeholder="Paste your full script here..."></textarea>
+              <p class="small" style="margin-top:6px">Your words are used exactly as written.</p>
+            </div>
+            <label style="margin-top:16px">Voice</label>
+            <div class="voiceList" id="voiceList"></div>
+            <p class="small" style="margin-top:6px">Tap the round button to hear a voice before you choose it.</p>
+            <audio id="voiceAudio" preload="none" style="display:none"></audio>
+            <label style="margin-top:16px">Format</label>
+            <div class="seg" id="formatSeg"><button data-fmt="9:16" class="active">9:16</button><button data-fmt="16:9">16:9</button><button data-fmt="1:1">1:1</button></div>
+            <label>Duration</label>
+            <div class="chipRow" id="durationChips">
+              <button class="dchip" data-dur="30">30 sec</button><button class="dchip" data-dur="60">1 min</button><button class="dchip sel" data-dur="120">2 min</button><button class="dchip" data-dur="180">3 min</button><button class="dchip" data-dur="300">5 min</button><button class="dchip" data-dur="600">10 min</button><button class="dchip" data-dur="custom">Custom</button>
+            </div>
+            <div id="customDurRow" style="display:none;margin-top:8px">
+              <div class="row" style="gap:8px"><input type="number" id="customDurInput" min="1" max="30" step="1" value="2"><span class="small">minutes (1–30)</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="wizPanel" id="createStep3" style="display:none">
+          <div class="card">
+            <h2>Review</h2>
+            <div id="reviewBox"></div>
+          </div>
+          <div class="genRow">
+            <p class="small grow" id="sumLine" style="margin:0">No style selected yet.</p>
+            <button class="btn black" id="genBtn" style="padding:12px 22px">Generate Video</button>
+          </div>
+          <p class="small" id="genHint" style="margin:8px 0 0">You can keep using your PC while it works.</p>
+        </div>
+        <div class="wizNav">
+          <button class="btn" id="wizBack" style="visibility:hidden">Back</button>
+          <span class="grow"></span>
+          <button class="btn black" id="wizNext">Next</button>
+        </div>
+      </section>
+
+      <section class="screen" id="s-jobs">
+        <h1 tabindex="-1">Jobs</h1><p class="sub">Videos are made in parallel — several at a time, spread across your accounts, each in its own new chat. You can close this page — work continues in the background.</p>
+        <div class="list" id="jobList"></div>
+        <div class="card" style="margin-top:14px"><h2>What the stages mean</h2><p class="small" style="line-height:1.7"><b>Sending</b> — your request is being sent to Muse &nbsp;·&nbsp; <b>Muse is working</b> — Muse is creating the video in the chosen style &nbsp;·&nbsp; <b>Downloading</b> — the finished video is being saved to this PC &nbsp;·&nbsp; <b>Completed</b> — ready in My Videos</p></div>
+      </section>
+
+      <section class="screen" id="s-library">
+        <h1 tabindex="-1">My Videos</h1><p class="sub">Every finished video, ready to watch, download, or post.</p>
+        <div class="vgrid" id="videoGrid"></div>
+        <button class="btn" id="loadMoreVideos" style="display:none;margin-top:12px">Load more videos</button>
+        <div class="empty" id="videoEmpty" style="display:none">No videos yet — create your first one.<br><button class="btn black" id="emptyCreateBtn" style="margin-top:12px">Create Video</button></div>
+      </section>
+
+      <section class="screen" id="s-player">
+        <button class="btn" id="backToLibraryBtn" style="margin-bottom:12px">← Back to My Videos</button>
+        <div class="playerWrap"><video id="watchVideo" controls autoplay playsinline></video></div>
+        <h1 tabindex="-1" style="font-size:19px" id="watchTitle">—</h1><p class="sub" id="watchMeta" style="margin-bottom:12px"></p>
+        <div class="row" style="flex-wrap:wrap;margin-bottom:14px"><button class="btn black" id="watchDownloadBtn">Download Video</button><button class="btn" id="watchFolderBtn">Open Folder</button><button class="btn" id="watchSimilarBtn">Create Similar</button><button class="btn" id="watchDeleteBtn">Delete</button><span class="row" id="deleteConfirm" style="display:none"><span class="small" style="font-weight:700">Delete this video?</span><button class="btn danger" id="deleteYesBtn">Yes, delete</button><button class="btn" id="deleteNoBtn">Keep it</button></span></div>
+        <div class="grid2"><div class="card"><h2>Details</h2><div id="watchDetails"></div></div><div class="card"><h2>Original request</h2><div id="watchRequest"></div></div></div>
+      </section>
+
+      <section class="screen" id="s-styles">
+        <h1 tabindex="-1">Styles</h1><p class="sub">Every style is built into Muzeel and set up inside your Muse account automatically. Hover a preview to watch it play, then tap “Create like this” to make your own.</p>
+        <div class="cardGrid" id="styleGallery"></div>
+      </section>
+
+      <section class="screen" id="s-updates">
+        <h1 tabindex="-1">Updates</h1><p class="sub">Keep Muzeel up to date — new versions install themselves, no manual downloads.</p>
+        <div class="card">
+          <div class="kv"><span>Current version</span><b id="updCurrent">—</b></div>
+          <div class="kv"><span>Latest version</span><b id="updLatest">Not checked yet</b></div>
+          <p class="small" id="updMsg" style="margin:10px 0 0">Muzeel checks for updates automatically. You can also check now.</p>
+          <div class="bar" id="updBarWrap" style="display:none"><i id="updBar"></i></div>
+          <div class="row" style="margin-top:14px"><button class="btn" id="updCheckBtn">Check for updates</button><button class="btn primary" id="updActionBtn" style="display:none">Download update</button></div>
+        </div>
+        <div id="updNotesWrap" style="display:none"><h3 style="margin:14px 0 6px">What's new</h3><div class="card" id="updNotes" style="white-space:pre-wrap;word-break:break-word"></div></div>
+      </section>
+
+      <section class="screen" id="s-settings">
+        <h1 tabindex="-1">Settings</h1><p class="sub">Simple settings only — everything technical stays hidden.</p>
+        <div class="grid2" style="align-items:start">
+          <div class="card"><h2>General</h2>
+            <div class="row" style="padding:9px 0"><div class="grow"><b style="font-size:13px">Make videos one at a time</b><div class="small">One video at a time instead of several in parallel.</div></div><div class="switch" data-setting="oneAtATime" role="switch" tabindex="0"></div></div>
+            <div class="row" style="padding:9px 0"><div class="grow"><b style="font-size:13px">Make videos in parallel</b><div class="small">Several videos at once, spread across your accounts.</div></div><span class="pill">Always on</span></div>
+            <div class="row" style="padding:9px 0"><div class="grow"><b style="font-size:13px">Auto-download finished videos</b><div class="small">Save every completed video to My Videos automatically.</div></div><span class="pill">Always on</span></div>
+            <label>Videos folder</label><div class="folderLabel" id="videosFolderLabel">—</div><p class="small" style="margin-top:6px">Finished videos are saved here on this PC.</p>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:14px">
+            <div class="card"><h2>Appearance</h2><div class="row"><div class="grow"><b style="font-size:13px">Theme</b><div class="small">Light is the default.</div></div><div class="seg" id="appearanceSeg"><button data-val="light">Light</button><button data-val="dark">Dark</button></div></div></div>
+            <div class="card"><h2>Accounts</h2><div id="settingsAccounts"></div><div class="row" style="margin-top:10px"><button class="btn" id="manageConnBtn">Manage Accounts</button></div></div>
+            <div class="card"><h2>Styles</h2><div class="kv"><span>Styles ready</span><b id="settingsStylesReady">—</b></div><p class="small" style="line-height:1.55;margin:8px 0 0">All 15 styles are set up automatically when an account connects. If anything is missing, run setup again.</p><div class="row" style="margin-top:10px"><button class="btn" id="rerunSetupBtn">Re-run setup</button><span class="small" id="rerunSetupMsg"></span></div></div>
+            <div class="card"><h2>About</h2><p class="small" style="line-height:1.6">Muzeel v0.9<br>Developed by Badar Bukhari</p></div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+</div>
+<div id="toast" class="toast" style="display:none"></div><div id="liveRegion" class="srOnly" aria-live="polite"></div>
+</body>
+</html>

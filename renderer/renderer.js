@@ -328,7 +328,7 @@ function createMockBridge() {
     onJobUpdate: (cb) => { jobCbs.push(cb); },
     onStatus: (cb) => { statusCbs.push(cb); },
     onLoginFinished: (cb) => { loginFinishedCbs.push(cb); },
-    updatesCheck: async () => { await wait(400); return { state: 'uptodate', currentVersion: '0.8.0', latestVersion: '0.8.0', releaseDate: '', notes: '', assetName: '', assetSize: 0, progress: 0, downloadedPath: '', error: '' }; },
+    updatesCheck: async () => { await wait(400); return { state: 'uptodate', currentVersion: '0.9.1', latestVersion: '0.9.1', releaseDate: '', notes: '', assetName: '', assetSize: 0, progress: 0, downloadedPath: '', error: '' }; },
     updatesDownload: async () => ({ ok: false, error: 'Updates work in the installed app.' }),
     updatesInstall: async () => ({ ok: false, error: 'Updates work in the installed app.' }),
     onUpdatesStatus: (cb) => { updateCbs.push(cb); }
@@ -450,11 +450,11 @@ async function checkForUpdates() {
 }
 function renderUpdates() {
   const cur = $('updCurrent'); if (!cur) return;
-  const st = updateStatus || { state: 'idle', currentVersion: '0.8.0' };
+  const st = updateStatus || { state: 'idle', currentVersion: '0.9.1' };
   const lat = $('updLatest'), msg = $('updMsg'), barWrap = $('updBarWrap'), bar = $('updBar');
   const checkBtn = $('updCheckBtn'), actBtn = $('updActionBtn');
   const notesWrap = $('updNotesWrap'), notes = $('updNotes'), badge = $('navUpdateBadge');
-  cur.textContent = 'v' + (st.currentVersion || '0.8.0');
+  cur.textContent = 'v' + (st.currentVersion || '0.9.1');
   msg.className = 'small';
   // The sidebar dot must show even when the user is on another screen.
   if (badge) badge.style.display = (st.state === 'available' || st.state === 'downloaded') ? '' : 'none';
@@ -470,7 +470,7 @@ function renderUpdates() {
     msg.textContent = 'Checking for updates…';
     checkBtn.disabled = true;
   } else if (st.state === 'uptodate') {
-    lat.textContent = 'v' + (st.currentVersion || '0.8.0');
+    lat.textContent = 'v' + (st.currentVersion || '0.9.1');
     msg.textContent = 'You have the latest version of Muzeel.';
   } else if (st.state === 'available') {
     lat.textContent = 'v' + (st.latestVersion || '') + (st.releaseDate ? ' · ' + fmtWhen(st.releaseDate) : '');
@@ -845,7 +845,7 @@ function updateSummary() {
     const names = createState.selected.map((slug) => { const s = styleBySlug(slug); return s ? s.name : styleDefName(slug); });
     el.textContent = 'Style: ' + names.join(' + ') + tail;
   } else {
-    el.textContent = 'No style selected yet — pick styles on the right, or choose Auto.';
+    el.textContent = 'No style selected yet — go back to Step 1 and pick styles, or choose Auto.';
   }
 }
 function updateCreateGate() {
@@ -865,6 +865,76 @@ function updateCreateGate() {
   gen.disabled = !ok;
   hint.textContent = msg;
   hint.className = 'small' + (err ? ' msg-err' : '');
+}
+
+/* ---------------- create wizard (3 steps) ----------------
+   Pure presentation over the SAME createState and the SAME conditions
+   updateCreateGate() enforces: stepOk(1) is the gate's style condition,
+   stepOk(2) is the gate's content condition (non-empty input for the
+   active tab + the v0.7 length caps). The connection condition stays
+   with the Generate button's own gate on step 3. */
+let createStep = 1;
+function stepOk(n) {
+  if (n === 1) return createState.auto || createState.selected.length > 0;
+  if (n === 2) {
+    if (!currentInputText()) return false;
+    if (createState.mode === 'title') {
+      return $('titleInput').value.length <= 500 && $('ideaInput').value.length <= 4000;
+    }
+    return $('scriptInput').value.length <= 30000;
+  }
+  return true;
+}
+function stepFailMsg(n) {
+  return n === 1
+    ? 'Pick at least one style — or choose Auto — to continue.'
+    : 'Add a topic (and your idea) — or paste your script — to continue.';
+}
+function showStep(n) {
+  createStep = Math.max(1, Math.min(3, n));
+  $('createStep1').style.display = createStep === 1 ? '' : 'none';
+  $('createStep2').style.display = createStep === 2 ? '' : 'none';
+  $('createStep3').style.display = createStep === 3 ? '' : 'none';
+  $$('#wizSteps .wizStep').forEach((b) => {
+    const s = parseInt(b.getAttribute('data-step'), 10);
+    b.classList.toggle('active', s === createStep);
+    b.classList.toggle('done', s < createStep);
+  });
+  $('wizBack').style.visibility = createStep === 1 ? 'hidden' : '';
+  $('wizNext').style.display = createStep === 3 ? 'none' : '';
+  if (createStep === 3) renderReview();
+}
+function renderReview() {
+  const box = $('reviewBox');
+  if (!box) return;
+  let stylesHtml;
+  if (createState.auto) {
+    stylesHtml = esc(AUTO_LABEL);
+  } else if (createState.selected.length) {
+    const thumbs = createState.selected.map((slug) => {
+      const s = styleBySlug(slug);
+      return '<img src="' + esc(s ? (s.poster || posterOf(slug)) : posterOf(slug)) + '" alt="">';
+    }).join('');
+    const names = createState.selected.map((slug) => { const s = styleBySlug(slug); return s ? s.name : styleDefName(slug); }).join(' + ');
+    stylesHtml = '<span class="reviewThumbs">' + thumbs + '</span>' + esc(names);
+  } else {
+    stylesHtml = 'No style selected yet';
+  }
+  let contentHtml;
+  if (createState.mode === 'title') {
+    const t = $('titleInput').value.trim();
+    const idea = $('ideaInput').value.trim();
+    contentHtml = 'Topic — ' + (t ? (idea ? t + ' · ' + idea : t) : '(nothing yet)');
+  } else {
+    const sc = $('scriptInput').value.trim();
+    contentHtml = 'Script — ' + (sc ? (sc.length > 300 ? sc.slice(0, 300) + '…' : sc) : '(nothing yet)');
+  }
+  box.innerHTML =
+    '<div class="kv"><span>Styles</span><b>' + stylesHtml + '</b></div>' +
+    '<div class="kv"><span>Content</span><b style="white-space:pre-wrap;word-break:break-word;text-align:left">' + esc(contentHtml) + '</b></div>' +
+    '<div class="kv"><span>Voice</span><b>' + esc(selectedVoiceName()) + '</b></div>' +
+    '<div class="kv"><span>Format</span><b>' + esc(createState.format) + '</b></div>' +
+    '<div class="kv"><span>Duration</span><b>' + esc(durationLabelFor(createState.durationSec)) + '</b></div>';
 }
 
 /* ---------------- format + duration controls ---------------- */
@@ -1121,6 +1191,26 @@ function wireEvents() {
     const b = e.target.closest('[data-style]');
     if (b) toggleStyle(b.getAttribute('data-style'));
   });
+  // Create wizard: Next validates the step being left, Back never does,
+  // and stepper buttons jump backwards freely / forwards only past
+  // steps that validate.
+  $('wizNext').addEventListener('click', () => {
+    if (!stepOk(createStep)) { toast(stepFailMsg(createStep), true); return; }
+    showStep(createStep + 1);
+  });
+  $('wizBack').addEventListener('click', () => showStep(createStep - 1));
+  $('wizSteps').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-step]');
+    if (!b) return;
+    const n = parseInt(b.getAttribute('data-step'), 10);
+    if (n === createStep) return;
+    if (n < createStep) { showStep(n); return; }
+    for (let s = createStep; s < n; s++) {
+      if (!stepOk(s)) { toast(stepFailMsg(s), true); return; }
+    }
+    showStep(n);
+  });
+  showStep(1);
   $('quickStyles').addEventListener('click', (e) => {
     const b = e.target.closest('[data-quick-style]');
     if (!b) return;
@@ -1128,6 +1218,7 @@ function wireEvents() {
     createState.selected = [b.getAttribute('data-quick-style')];
     renderCreateStyles(); updateSummary(); updateCreateGate();
     go('create');
+    showStep(2);
   });
   $('styleGallery').addEventListener('click', (e) => {
     const b = e.target.closest('[data-like]');
